@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import { appendEvent, campaignProperties, downloadDestination, freshState, restoreState } from '../../lib/customerio/product-events';
+
+assert.equal(downloadDestination('https://apps.apple.com/us/app/takeshape-home-in-your-hands/id6782416239', 'https://takeshapehome.com'), 'app_store');
+assert.equal(downloadDestination('https://testflight.apple.com/join/internal', 'https://takeshapehome.com', '/join/internal'), 'testflight');
+assert.equal(downloadDestination('https://testflight.apple.com/join/unrelated', 'https://takeshapehome.com'), null);
+assert.equal(downloadDestination('https://apps.apple.com/id67824162390', 'https://takeshapehome.com'), null);
+assert.equal(downloadDestination('https://apps.apple.com.evil.test/id6782416239', 'https://takeshapehome.com'), null);
+assert.equal(downloadDestination('https://apps.apple.com/id1234', 'https://takeshapehome.com'), null);
+assert.equal(downloadDestination('javascript:alert(1)', 'https://takeshapehome.com'), null);
+const props = campaignProperties('?source=customerio&utm_campaign=cohort-a&email=private@example.com&user_id=123&token=secret&provider_id=private%40example.com&batch=test-12');
+assert.deepEqual(props, { platform: 'web', source: 'customerio', utm_campaign: 'cohort-a', outreach_batch_id: 'test-12' });
+const item = { id: crypto.randomUUID(), name: 'app_download_clicked', occurred_at: new Date().toISOString(), properties: { destination: 'app_store' } };
+assert.equal(restoreState('{broken').consent, null);
+assert.equal(restoreState(JSON.stringify({ consent: true })).consent, null);
+assert.equal(appendEvent(freshState(false), item).events.length, 0);
+let state = appendEvent(freshState(true), item);
+assert.deepEqual(restoreState(JSON.stringify(state)), state);
+assert.equal(appendEvent(state, item).events.length, 1);
+for (let i = 0; i < 220; i++) state = appendEvent(state, { ...item, id: crypto.randomUUID() });
+assert.equal(state.events.length, 200);
+assert.equal(appendEvent(state, { ...item, id: crypto.randomUUID(), occurred_at: new Date(Date.now() + 30 * 86400000).toISOString() }, Date.now() + 30 * 86400000).events.length, 1);
+console.log('PASS: exact App Store destinations, attribution allowlist, consent, stable IDs, bounded offline retention');
