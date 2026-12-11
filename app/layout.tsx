@@ -26,6 +26,7 @@ import '../css/globals.css';
 import '../css/notifications.css';
 import 'react-toastify/dist/ReactToastify.min.css';
 import { FallbacksLogoFill } from '@/components/fallbacks/logo/fill';
+import { ProductActivity } from '@/components/product-activity';
 
 export const metadata: Metadata = {
   title: 'TakeShape',
@@ -83,6 +84,7 @@ export default function RootLayout({ children }: TProps) {
               </ContextProviders>
             </MotionConfig>
             <LibsToastify />
+            <Suspense fallback={null}><ProductActivity /></Suspense>
           </div>
           <Script
             id="facebook-pixel"
